@@ -100,6 +100,10 @@ mark{background:#ffe58a;color:inherit;border-radius:2px}
 .gnote{font-size:12px;color:var(--muted);line-height:1.7}
 .gnav{display:grid;gap:6px}
 .gnav a{display:block;padding:8px 10px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;font-weight:700;font-size:13px;background:var(--card)}
+.tw th:first-child,.tw td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:inset -1px 0 0 var(--line)}
+.tw thead th:first-child{z-index:2}
+.gcard .tw td.on:first-child{background:#fff6cc}
+@media (max-width:640px){.tw td:first-child{white-space:normal;min-width:9em;max-width:46vw}.tw td:first-child .ul{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
