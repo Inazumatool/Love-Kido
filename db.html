@@ -69,10 +69,10 @@ input[type=search]:focus,input[type=number]:focus,select:focus,button:focus-visi
 .fc{width:36px;height:36px;border-radius:6px;flex:none;vertical-align:middle}.fc.sm{width:28px;height:28px}
 .el{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 4px;border-radius:6px;font-size:11px;font-weight:800;color:#fff}
 .el-風{background:var(--wind)}.el-林{background:var(--forest)}.el-火{background:var(--fire)}.el-山{background:var(--mount)}
-.tw{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+.tw{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:calc(100vh - 120px);max-height:calc(100dvh - 120px)}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
-th{font-size:11px;color:var(--muted);font-weight:700;position:sticky;top:0;background:var(--card)}
+th{font-size:11px;color:var(--muted);font-weight:700;position:sticky;top:0;z-index:2;background:var(--card);box-shadow:inset 0 -1px 0 var(--line)}
 th.s{cursor:pointer}th.s[aria-sort]::after{content:" ▾"}th.s[aria-sort="ascending"]::after{content:" ▴"}
 td.n,th.n{text-align:right}
 td.w{white-space:normal;min-width:180px}
@@ -101,7 +101,7 @@ mark{background:#ffe58a;color:inherit;border-radius:2px}
 .gnav{display:grid;gap:6px}
 .gnav a{display:block;padding:8px 10px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;font-weight:700;font-size:13px;background:var(--card)}
 .tw th:first-child,.tw td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:inset -1px 0 0 var(--line)}
-.tw thead th:first-child{z-index:2}
+.tw thead th:first-child{z-index:3}
 .gcard .tw td.on:first-child{background:#fff6cc}
 @media (max-width:640px){.tw td:first-child{white-space:normal;min-width:9em;max-width:46vw}.tw td:first-child .ul{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -211,10 +211,10 @@ function vTech(){
   $("#filters").innerHTML=search("tech","例：ゴッドハンド")+chips("tech","tp",TPS,"種類")+chips("tech","el",ELS,"属性")+chips("tech","scr",["あり","なし"],"秘伝書")+chips("tech","cat",[...new Set(DB.scrolls.map(s=>s.cat))].map(c=>[c,c==="ストア"?"ストア（購入）":c]),"秘伝書の入手方法")+`<p class="ul">「ブロック」はシュートも止められる技、「ドリブルブロック」はドリブルだけを止める技です。</p>`+resetBtn("tech");
   const q=nq(f.q);
   let rows=DB.techs.filter(t=>inAny(f.tp,[t.tp])&&inAny(f.el,[t.el])&&inAny(f.scr,[DB.scrollBy[t.n]?"あり":"なし"])&&inAny(f.cat,(DB.scrollBy[t.n]||[]).map(s=>s.cat))&&(!q||nq(t.n).includes(q)));
-  const key={n:t=>t.n,pw:t=>t.pw[9]||0,pw1:t=>t.pw[0]||0,cost:t=>t.cost[9]||0,own:t=>t.own.length};
+  const key={n:t=>t.n,pw:t=>t.pw[9]||0,pw1:t=>t.pw[0]||0,cost:t=>t.cost[9]||0,rng:t=>t.rng||0,own:t=>t.own.length};
   rows.sort((a,b)=>{const x=key[f.sort](a),y=key[f.sort](b);return(x>y?1:x<y?-1:0)*f.dir});
   const th=(k,l,n)=>`<th class="s${n?" n":""}" data-sort="tech:${k}" ${f.sort===k?`aria-sort="${f.dir>0?"ascending":"descending"}"`:""}>${l}</th>`;
-  $("#out").innerHTML=`<div class="sum"><b>${rows.length}</b><span>個の必殺技（見出しを押すと並べ替え）</span></div>`+(rows.length?`<div class="tw"><table><thead><tr>${th("n","技")}<th>種類</th><th>属性</th>${th("pw1","威力Lv1",1)}${th("pw","威力Lv10",1)}${th("cost","消費TP",1)}<th class="n">CT</th><th class="n">クリティカルLv10</th><th>覚えるキャラ</th><th>秘伝書</th></tr></thead><tbody>${rows.map(t=>`<tr><td><b>${hl(t.n,f.q.trim())}</b></td><td>${t.tp}</td><td>${elb(t.el)}</td><td class="n">${t.pw[0]??"―"}</td><td class="n"><b>${t.pw[9]??"―"}</b></td><td class="n">${t.cost[9]??"―"}</td><td class="n">${t.cd[9]??"―"}</td><td class="n">${esc(t.crit[9]||"―")}</td><td class="w own">${t.own.map(([id,ul])=>{const c=DB.byId[id];return`${esc(c.n)}<span class="mut">（★${c.r}${ul>1?"・Lv"+ul+"で習得":""}）</span>`}).join("、")||"<span class='mut'>なし</span>"}</td><td class="w mut">${(DB.scrollBy[t.n]||[]).map(s=>`${esc(s.src)}（${esc(s.how)}）`).join("、")||"―"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">当てはまる技がありません。</div>`);
+  $("#out").innerHTML=`<div class="sum"><b>${rows.length}</b><span>個の必殺技（見出しを押すと並べ替え）</span></div>`+(rows.length?`<div class="tw"><table><thead><tr>${th("n","技")}<th>種類</th><th>属性</th>${th("pw1","威力Lv1",1)}${th("pw","威力Lv10",1)}${th("cost","消費TP",1)}${th("rng","射程",1)}<th class="n">CT</th><th class="n">クリティカルLv10</th><th>覚えるキャラ</th><th>秘伝書</th></tr></thead><tbody>${rows.map(t=>`<tr><td><b>${hl(t.n,f.q.trim())}</b></td><td>${t.tp}</td><td>${elb(t.el)}</td><td class="n">${t.pw[0]??"―"}</td><td class="n"><b>${t.pw[9]??"―"}</b></td><td class="n">${t.cost[9]??"―"}</td><td class="n">${t.rng??"―"}</td><td class="n">${t.cd[9]??"―"}</td><td class="n">${esc(t.crit[9]||"―")}</td><td class="w own">${t.own.map(([id,ul])=>{const c=DB.byId[id];return`${esc(c.n)}<span class="mut">（★${c.r}）</span>`}).join("、")||"<span class='mut'>なし</span>"}</td><td class="w mut">${(DB.scrollBy[t.n]||[]).map(s=>`${esc(s.src)}（${esc(s.how)}）`).join("、")||"―"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">当てはまる技がありません。</div>`);
 }
 
 /* 秘伝書 */
