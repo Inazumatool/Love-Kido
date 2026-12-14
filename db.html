@@ -333,8 +333,12 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-k][data-f]
   const r=e.target.closest("[data-reset]");if(r){const k=r.dataset.reset,o=S[k];for(const f in o){if(Array.isArray(o[f]))o[f]=[];else if(f==="q"||f==="tag")o[f]=""}if(k==="passive"){o.sort="char";o.lv={}}if(k==="chara"){o.lv=440;o.rk=9;o.raw=false}if(k==="equip"){o.lv=440;o.sort="pos";o.dir=1}render();return}
   const s=e.target.closest("[data-sort]");if(s){const[k,f]=s.dataset.sort.split(":");if(S[k].sort===f)S[k].dir*=-1;else{S[k].sort=f;S[k].dir=f==="n"||f==="rel"||f==="code"||f==="pos"?1:-1}render()}});
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.lv){const k=t.dataset.lv;S.passive.lv[k]=+t.value;const art=t.closest(".pc");const[cid,i]=k.split("-");const p=DB.byId[cid].ps[+i],L=p.lv[+t.value-1];art.querySelector(".lvbar label").textContent=`Lv${t.value}／${p.lv.length}`;art.querySelector(".ul").textContent=L[0];art.querySelector(".desc").innerHTML=hl(L[1],S.passive.q.trim());save();return}
-  if(t.id==="c-lv"){const v=+t.value;if(v>=1&&v<=440){S.chara.lv=v;const pos=t.selectionStart;vChara();save();const n=$("#c-lv");n.focus();}return}
-  if(t.type==="search"){S[t.dataset.k].q=t.value;const pos=t.selectionStart;VIEWS[S.view]();save();const n=$("#q-"+t.dataset.k);if(n){n.focus();n.setSelectionRange(pos,pos)}}});
+  if(t.id==="c-lv"){const v=+t.value;clearTimeout(lvT);if(v>=1&&v<=440){lvT=setTimeout(()=>{S.chara.lv=v;vChara();save();const n=$("#c-lv");if(n){n.focus();try{const L=n.value.length;n.type="text";n.setSelectionRange(L,L);n.type="number"}catch(_){}}},500)}return}
+  if(t.type==="search"){if(e.isComposing||t._ime)return;qUpd(t)}});
+/* 日本語入力（変換中）は画面を作り直さない。変換が決まってから検索する */
+let qT=0,lvT=0;const qUpd=t=>{clearTimeout(qT);qT=setTimeout(()=>{S[t.dataset.k].q=t.value;const pos=t.selectionStart;VIEWS[S.view]();save();const n=$("#q-"+t.dataset.k);if(n&&n!==document.activeElement){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},120)};
+document.addEventListener("compositionstart",e=>{if(e.target.type==="search")e.target._ime=1});
+document.addEventListener("compositionend",e=>{const t=e.target;if(t.type!=="search")return;t._ime=0;qUpd(t)});
 document.addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"&&t.dataset.f==="tag"){S[t.dataset.k].tag=t.value;render()}else if(t.dataset.psort){S.passive.sort=t.value;render()}else if(t.id==="c-rk"){S.chara.rk=+t.value;render()}else if(t.id==="c-raw"){S.chara.raw=t.checked;render()}else if(t.id==="c-eq"){S.chara.eq=t.value;render()}});
 window.addEventListener("hashchange",route);
 /* 計算ツールと同じログイン（同じサイトのブラウザに残っている通行証）でデータを受け取る */
