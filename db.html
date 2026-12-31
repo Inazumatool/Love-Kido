@@ -51,6 +51,7 @@ input[type=search]:focus,input[type=number]:focus,select:focus,button:focus-visi
 .chips button{font:700 12px var(--f-body);padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .chips button[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
 .chk{display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer}
+tr[data-seal]{cursor:pointer}.sbtn{all:unset;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:6px}.sbtn::after{content:"";width:6px;height:6px;border-right:2px solid var(--blue);border-bottom:2px solid var(--blue);transform:translateY(-2px) rotate(45deg);flex:none}.sbtn[aria-expanded="true"]::after{transform:translateY(1px) rotate(225deg)}.sbtn:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}.sdet td{background:var(--blue-soft)!important;padding:0!important}.sdet dl{position:sticky;left:0;width:max-content;max-width:min(640px,calc(100vw - 60px));box-sizing:border-box;margin:0;padding:10px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;white-space:normal;font-size:13px}.sdet dt{color:var(--muted);font-weight:700;white-space:nowrap}.sdet dd{margin:0;overflow-wrap:anywhere}.sum .sall{margin-left:auto;padding:5px 10px;white-space:nowrap}
 .reset{font:700 12px var(--f-body);padding:7px 10px;border-radius:10px;border:1px solid var(--blue);background:var(--blue-soft);color:var(--blue);cursor:pointer}
 .sum{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
 .sum b{font:900 22px var(--f-disp);font-variant-numeric:tabular-nums}
@@ -196,13 +197,32 @@ const SN={kick:"キック",tech:"テクニック",dribblep:"ドリブルパワ�
 const KN={pos:"ポジション",trig:"条件つき",fixed:"固定値",free:"属性"};
 const sealName=s=>(s.pos?`【${s.pos}】`:s.pre?`【${s.pre}】`:"")+SN[s.stat].replace("（全種類）","")+"＋"+(s.attr?`〈${s.attr}〉`:"")+(s.kind==="fixed"?`（固定）`:"");
 const sKinds=s=>s.kind==="pos"&&s.attr?["pos","free"]:[s.kind];
+/* 条件つきシールの発動条件・終わる条件（出典 inazumaelevencrosshub.com/equipment、2026/12/31） */
+const SG={me:"味方がゴールを入れたら終わり",op:"相手がゴールを入れたら終わり",self:"自分がゴールを入れたら終わり"};
+const SCOND={
+"破竹|shoot":["自分のドリブル技が成功したとき","me"],"破竹|dribblep":["自分のドリブル技が成功したとき","me"],"破竹|block":["自分のシュートブロック技が成功したとき","me"],"破竹|blockp":["自分のドリブルブロック技が成功したとき","me"],"破竹|keeper":["自分のキーパー技が成功したとき","op"],
+"連動|keeper":["味方のドリブルブロック技が成功したとき","me"],"連動|tech":["味方のドリブル技が成功したとき","me"],"連動|block":["味方のシュートブロック技が成功したとき","me"],"連動|catch":["味方DFのドリブルブロック技が成功したとき","me"],
+"不屈|shoot":["自分のシュート技が止められたとき","self"],"自得点|kick":["自分がゴールを入れたとき","op"],"発動|kick":["自分がシュート技を使ったとき","me"],"発動|tech":["自分がドリブル技を使ったとき","me"],"受球|dribblep":["自分がパスを受けたとき","me"],
+"連鎖|shoot":["味方がシュートチェインをしたとき","me"],"連鎖|dribblep":["味方がシュートチェインをしたとき","me"],"阻止|tech":["味方が相手のシュートを止めたとき","me"],"阻止|catch":["自分が相手のシュートを止めたとき","op"],"得点|dribblep":["味方がゴールを入れたとき","op"],
+"逆境|blockp":["自分のシュートブロック技が失敗したとき","me"],"救援|block":["味方のドリブル技が失敗したとき","me"],"救援|catch":["味方のシュートブロック技が失敗したとき","me"],"奮起|keeper":["味方のシュートが止められたとき","me"]};
+const SW={kick:"自分のキックが上がる",tech:"自分のテクニックが上がる",block:"自分のブロックが上がる",catch:"自分のキャッチが上がる",shoot:"シュート技の威力が上がる",dribblep:"ドリブル技の威力が上がる",blockp:"ブロック技の威力が上がる",keeper:"キーパー技の威力が上がる",all:"技の威力が上がる"};
+const sealCond=s=>{const w=(s.attr&&/技/.test(SW[s.stat])?"自分の"+s.attr+"属性の":/^自分/.test(SW[s.stat])?"":"自分の")+SW[s.stat];
+  if(s.kind==="trig"){const c=SCOND[s.pre+"|"+s.stat];return c?{when:c[0],what:w,end:SG[c[1]],once:1}:{when:"条件は未確認です",what:w}}
+  return{when:s.kind==="pos"?`試合開始から（${s.pos}の位置に置いているとき）`:"試合開始から（どの位置でも）",what:w}};
+const sealTx=s=>{const c=sealCond(s);return s.kind==="trig"?c.when+(c.end||""):""};
+const SOPEN=new Set;
+const sealRow=s=>{const c=sealCond(s);return`<tr class="sdet" data-sdet="${esc(s.id)}"><td colspan="9"><dl><dt>いつ</dt><dd>${esc(c.when)}</dd><dt>効果</dt><dd>${esc(c.what)}</dd>${c.end?`<dt>終わり</dt><dd>${esc(c.end)}</dd>`:""}${c.once?`<dt>重複</dt><dd>しない（何回起きても1回分）</dd>`:""}</dl></td></tr>`};
+document.addEventListener("click",e=>{const all=e.target.closest("[data-sall]"),r=e.target.closest("tr[data-seal]");
+  if(all){const on=all.getAttribute("aria-pressed")!=="true";document.querySelectorAll("tr[data-seal]").forEach(t=>{const o=SOPEN.has(t.dataset.seal);if(o!==on)sealTog(t)});all.setAttribute("aria-pressed",on);all.textContent=on?"条件を全部閉じる":"条件を全部開く";return}
+  if(r&&!e.target.closest("a")&&!(window.getSelection&&String(getSelection())))sealTog(r)});
+function sealTog(t){const id=t.dataset.seal,b=t.querySelector(".sbtn"),on=!SOPEN.has(id);if(on){SOPEN.add(id);t.insertAdjacentHTML("afterend",sealRow(DB.seals.find(x=>x.id===id)))}else{SOPEN.delete(id);const n=t.nextElementSibling;n&&n.dataset.sdet===id&&n.remove()}b&&b.setAttribute("aria-expanded",on)}
 function vSeal(){
   const f=S.seal;
-  $("#filters").innerHTML=search("seal","例：破竹、キック")+chips("seal","slot",[["main","メイン"],["sub","サブ"]],"枠")+chips("seal","stat",Object.entries(SN),"上がるもの")+chips("seal","kind",Object.entries(KN),"条件の種類")+chips("seal","pos",POS,"ポジション")+chips("seal","el",ELS,"属性")+chips("seal","src",["配布","ストア","交換所"],"入手方法")+resetBtn("seal");
+  $("#filters").innerHTML=search("seal","例：破竹、キック、パスを受けた")+chips("seal","slot",[["main","メイン"],["sub","サブ"]],"枠")+chips("seal","stat",Object.entries(SN),"上がるもの")+chips("seal","kind",Object.entries(KN),"条件の種類")+chips("seal","pos",POS,"ポジション")+chips("seal","el",ELS,"属性")+chips("seal","src",["配布","ストア","交換所"],"入手方法")+resetBtn("seal");
   const q=nq(f.q);
-  const rows=DB.seals.filter(s=>inAny(f.slot,[s.slot])&&inAny(f.stat,s.stat==="all"?["all","shoot","dribblep","blockp","keeper"]:[s.stat])&&inAny(f.kind,sKinds(s))&&inAny(f.pos,[s.pos||""])&&inAny(f.el,[s.attr||""])&&inAny(f.src,(DB.sealSrc[s.id]||[]).map(r=>r[0]))&&(!q||nq(sealName(s)).includes(q)));
+  const rows=DB.seals.filter(s=>inAny(f.slot,[s.slot])&&inAny(f.stat,s.stat==="all"?["all","shoot","dribblep","blockp","keeper"]:[s.stat])&&inAny(f.kind,sKinds(s))&&inAny(f.pos,[s.pos||""])&&inAny(f.el,[s.attr||""])&&inAny(f.src,(DB.sealSrc[s.id]||[]).map(r=>r[0]))&&(!q||nq(sealName(s)+sealTx(s)).includes(q)));
   const val=(s,i)=>s.kind==="fixed"?(i===0?"+"+s.fixed:""):(s.lv&&s.lv[i]!=null?"+"+s.lv[i].toLocaleString():"");
-  $("#out").innerHTML=`<div class="sum"><b>${rows.length}</b><span>種類のシール</span></div>`+(rows.length?`<div class="tw"><table><thead><tr><th>シール</th><th>枠</th><th>条件の種類</th>${[1,2,3,4,5].map(i=>`<th class="n">Lv${i}</th>`).join("")}<th>入手方法</th></tr></thead><tbody>${rows.map(s=>`<tr><td><b>${hl(sealName(s),f.q.trim())}</b></td><td>${s.slot==="main"?"メイン":"サブ"}</td><td>${sKinds(s).map(k=>KN[k]).join("・")}</td>${[0,1,2,3,4].map(i=>`<td class="n">${val(s,i)}</td>`).join("")}<td class="w mut">${(DB.sealSrc[s.id]||[]).map(r=>r[0]===r[3]?esc(r[0]):`${esc(r[1])}（${esc(r[3])}${r[4]&&r[4]!=="1"?"×"+esc(r[4]):""}）`).join("、")||"―"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">当てはまるシールがありません。</div>`);
+  $("#out").innerHTML=`<div class="sum"><b>${rows.length}</b><span>種類のシール（押すと条件が出ます）</span><button type="button" class="reset sall" data-sall aria-pressed="false">条件を全部開く</button></div>`+(rows.length?`<div class="tw"><table><thead><tr><th>シール</th><th>枠</th><th>条件の種類</th>${[1,2,3,4,5].map(i=>`<th class="n">Lv${i}</th>`).join("")}<th>入手方法</th></tr></thead><tbody>${rows.map(s=>`<tr data-seal="${esc(s.id)}"><td><button type="button" class="sbtn" aria-expanded="${SOPEN.has(s.id)}"><span>${hl(sealName(s),f.q.trim())}</span></button></td><td>${s.slot==="main"?"メイン":"サブ"}</td><td>${sKinds(s).map(k=>KN[k]).join("・")}</td>${[0,1,2,3,4].map(i=>`<td class="n">${val(s,i)}</td>`).join("")}<td class="w mut">${(DB.sealSrc[s.id]||[]).map(r=>r[0]===r[3]?esc(r[0]):`${esc(r[1])}（${esc(r[3])}${r[4]&&r[4]!=="1"?"×"+esc(r[4]):""}）`).join("、")||"―"}</td></tr>${SOPEN.has(s.id)?sealRow(s):""}`).join("")}</tbody></table></div>`:`<div class="empty">当てはまるシールがありません。</div>`);
 }
 
 /* 必殺技 */
